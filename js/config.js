@@ -18,7 +18,7 @@ const KAKAO_JS_KEY = "여기에_카카오_JAVASCRIPT_KEY";
 
 const SITE = {
   name: "한 끼 가이드",
-  allowedEmail: /\.ac\.kr$/i,  // 대학 이메일만 허용 (필요하면 학교 도메인 추가)
+  allowedEmail: /\.(ac\.kr|edu)$/i,  // 대학 이메일: .ac.kr(국내 대학) + .edu(한동대 등)
   minRaters: 5,                // 이 인원 이상 채점해야 별이 붙음
   hankiPrice: 12000,           // '한 끼 추천' 배지 가격 기준
 };

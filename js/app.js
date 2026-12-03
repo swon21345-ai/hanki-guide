@@ -285,8 +285,8 @@ function renderMe() {
     $("#me-title").textContent = "로그인";
     body.innerHTML = `
       <form class="form form-narrow" id="login-form">
-        <p class="hint">대학 이메일(.ac.kr)로만 가입할 수 있어요. ${DEMO_MODE ? "데모 모드라 메일 없이 바로 로그인돼요." : "적은 주소로 로그인 링크를 보내 드려요. 비밀번호는 없어요."}</p>
-        <label for="l-email">학교 이메일<input id="l-email" type="email" required placeholder="학번@학교.ac.kr" autocomplete="email"></label>
+        <p class="hint">대학 이메일(.ac.kr · .edu)로만 가입할 수 있어요. ${DEMO_MODE ? "데모 모드라 메일 없이 바로 로그인돼요." : "적은 주소로 로그인 링크를 보내 드려요. 비밀번호는 없어요."}</p>
+        <label for="l-email">학교 이메일<input id="l-email" type="email" required placeholder="학번@학교.ac.kr 또는 @학교.edu" autocomplete="email"></label>
         <div class="form-foot"><button class="btn" type="submit">${DEMO_MODE ? "로그인" : "로그인 링크 받기"}</button><span class="form-msg" id="login-msg" aria-live="polite"></span></div>
       </form>`;
     $("#login-form").addEventListener("submit", sendLogin);
@@ -334,7 +334,7 @@ async function sendLogin(e) {
   e.preventDefault();
   const email = $("#l-email").value.trim().toLowerCase();
   const msg = $("#login-msg");
-  if (!SITE.allowedEmail.test(email)) { msg.textContent = "대학 이메일(.ac.kr)만 쓸 수 있어요. Gmail·네이버 같은 개인 메일은 안 돼요."; return; }
+  if (!SITE.allowedEmail.test(email)) { msg.textContent = "대학 이메일(.ac.kr · .edu)만 쓸 수 있어요. Gmail·네이버 같은 개인 메일은 안 돼요."; return; }
   msg.textContent = "보내는 중…";
   try {
     const res = await Store.sendLoginLink(email);
