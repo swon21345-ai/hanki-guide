@@ -1,6 +1,6 @@
 // =============================================================
 //  app.js — 한 끼 가이드 화면 동작
-//  페이지(주소 #): home · guide · place-<id> · add · criteria · about · me
+//  페이지(주소 #): home · map · guide · pick · place-<id> · add · criteria · about · me
 //  데이터는 store.js의 Store를 통해서만 읽고 씁니다.
 // =============================================================
 
@@ -128,6 +128,93 @@ function renderGuide() {
   $("#cards").innerHTML = !state.loaded.r ? `<p class="empty">불러오는 중…</p>`
     : list.length ? list.map(({ r, s }) => cardHTML(r, s)).join("")
     : `<div class="empty-box"><b>${regionLabel()}에 조건에 맞는 식당이 없어요</b><p>검색 조건을 바꾸거나, 아는 식당을 <a href="#add">직접 등록</a>해 주세요.</p></div>`;
+}
+
+// ---------- 오늘 뭐 먹지 (랜덤 추천) ----------
+const pick = { cat: "", budget: 0, good: false, last: null, rolling: false };
+
+function pickPool() {
+  return state.restaurants.map((r) => ({ r, s: summary(r) })).filter(({ r, s }) =>
+    (!pick.cat || r.category === pick.cat) &&
+    (!pick.budget || Number(r.price) <= pick.budget) &&
+    (!pick.good || s.stars > 0));
+}
+// 점수가 높을수록 조금 더 잘 뽑히게: 채점 없음 = 1, 평균 3점 = 2, 평균 5점 = 4
+function pickWeight(s) { return s.overall == null ? 1 : Math.max(0.5, s.overall - 1); }
+function weightedPick(pool) {
+  // 바로 전에 뽑힌 곳은 다시 안 나오게 (후보가 2곳 이상일 때)
+  const list = pool.length > 1 ? pool.filter((x) => x.r.id !== pick.last) : pool;
+  const total = list.reduce((t, x) => t + pickWeight(x.s), 0);
+  let n = Math.random() * total;
+  for (const x of list) { n -= pickWeight(x.s); if (n <= 0) return x; }
+  return list[list.length - 1];
+}
+
+function renderPick() {
+  $("#pick-cats").innerHTML = [{ id: "", name: "전체" }, ...CATEGORIES].map((c) =>
+    `<button type="button" class="chip${c.id === pick.cat ? " is-on" : ""}" data-cat="${c.id}" aria-pressed="${c.id === pick.cat}">${c.name}</button>`).join("");
+  $("#pick-region").innerHTML = regionOptions(state.region, true);
+  $("#pick-budget").value = String(pick.budget);
+  $("#pick-good").checked = pick.good;
+  const pool = pickPool();
+  $("#pick-pool").textContent = !state.loaded.r ? "식당을 불러오는 중…" : `${regionLabel()}에서 후보 ${pool.length}곳`;
+  $("#pick-go").disabled = !pool.length || pick.rolling;
+  if (!pool.length && state.loaded.r && !pick.rolling) {
+    $("#pick-result").innerHTML = `<div class="empty-box"><b>조건에 맞는 식당이 없어요</b><p>예산이나 종류를 넓히거나, 위의 지역을 바꿔 보세요. 아는 식당이 있다면 <a href="#add">등록</a>해 주세요.</p></div>`;
+  } else if (!pick.last && !pick.rolling) {
+    $("#pick-result").innerHTML = "";
+  }
+}
+
+function showPickResult(x) {
+  const { r, s } = x;
+  $("#pick-result").innerHTML = `
+    <article class="pick-card">
+      <p class="eyebrow">오늘은 여기 어때요?</p>
+      <h2>${esc(r.name)}</h2>
+      <div class="m-rating">${starHTML(s)} ${s.hanki ? `<span class="badge-hanki">한 끼 추천</span>` : ""}</div>
+      <p class="meta">${esc(r.region)} ${esc(r.city)}${r.area ? " · " + esc(r.area) : ""} · ${catName(r.category)}</p>
+      <p class="menu"><span>${esc(r.menu)}</span><b class="num">${esc(priceText(r))}</b></p>
+      ${r.desc ? `<p class="m-desc">${esc(r.desc)}</p>` : ""}
+      <div class="form-foot">
+        <a class="btn" href="#place-${esc(r.id)}">자세히 보기</a>
+        <button class="btn-ghost" type="button" id="pick-again">다른 데 볼래요</button>
+      </div>
+    </article>`;
+  $("#pick-again").addEventListener("click", rollPick);
+}
+
+function rollPick() {
+  const pool = pickPool();
+  if (!pool.length || pick.rolling) return;
+  const final = weightedPick(pool);
+  pick.last = final.r.id;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches || pool.length < 2;
+  if (still) { showPickResult(final); return; }
+  // 슬롯머신처럼 이름이 바뀌다가 멈춤 (약 1초)
+  pick.rolling = true; $("#pick-go").disabled = true;
+  const box = $("#pick-result");
+  box.innerHTML = `<div class="pick-card pick-rolling"><p class="eyebrow">고르는 중…</p><h2 id="pick-spin"></h2></div>`;
+  let i = 0; const steps = 12;
+  const tick = () => {
+    const el = $("#pick-spin");
+    if (!el || state.page !== "pick") { pick.rolling = false; return; }
+    if (i >= steps) { pick.rolling = false; showPickResult(final); $("#pick-go").disabled = false; return; }
+    el.textContent = pool[Math.floor(Math.random() * pool.length)].r.name;
+    i++; setTimeout(tick, 50 + i * 12);
+  };
+  tick();
+}
+
+function bindPick() {
+  $("#pick-cats").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-cat]"); if (!b) return;
+    pick.cat = b.dataset.cat; renderPick();
+  });
+  $("#pick-budget").addEventListener("change", (e) => { pick.budget = Number(e.target.value); renderPick(); });
+  $("#pick-good").addEventListener("change", (e) => { pick.good = e.target.checked; renderPick(); });
+  $("#pick-go").addEventListener("click", rollPick);
+  $("#pick-region").addEventListener("change", (e) => { pick.last = null; $("#pick-result").innerHTML = ""; setRegion(e.target.value); });
 }
 
 // ---------- 식당 상세 ----------
@@ -402,9 +489,9 @@ function renderMapPage() {
 }
 
 // ---------- 라우팅 ----------
-const PAGES = ["home", "map", "guide", "place", "add", "criteria", "about", "me"];
+const PAGES = ["home", "map", "guide", "pick", "place", "add", "criteria", "about", "me"];
 function renderPage() {
-  ({ home: renderHome, map: renderMapPage, guide: renderGuide, place: renderPlace, add: renderAdd, me: renderMe }[state.page] || (() => {}))();
+  ({ home: renderHome, map: renderMapPage, guide: renderGuide, pick: renderPick, place: renderPlace, add: renderAdd, me: renderMe }[state.page] || (() => {}))();
   $("#me-link").textContent = state.user ? (state.profile?.nickname || "내 정보") : "로그인";
 }
 function route() {
@@ -429,6 +516,7 @@ function bind() {
   $("#home-region").addEventListener("change", (e) => setRegion(e.target.value));
   $("#m-region").addEventListener("change", (e) => { setRegion(e.target.value); centerOnRegion(e.target.value); });
   bindMap();
+  bindPick();
   $("#g-region").addEventListener("change", (e) => setRegion(e.target.value));
   $("#g-city").addEventListener("change", (e) => { state.city = e.target.value; renderGuide(); });
   $("#g-cat").addEventListener("change", (e) => { state.cat = e.target.value; renderGuide(); });

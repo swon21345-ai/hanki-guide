@@ -14,7 +14,7 @@ const FIREBASE_CONFIG = {
 };
 
 // 카카오 개발자 콘솔 > 내 애플리케이션 > 앱 키 > JavaScript 키
-const KAKAO_JS_KEY = "여기에_카카오_JAVASCRIPT_KEY";
+const KAKAO_JS_KEY = "e5af70c56f2c8075a6abb17456dfdb79";
 
 const SITE = {
   name: "한 끼 가이드",
