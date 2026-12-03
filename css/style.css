@@ -380,3 +380,21 @@ html[data-skin="d"] body { word-break: keep-all; overflow-wrap: anywhere; }
 html[data-skin="d"] .pin-guide { background: #F2641F; color: #FFFFFF; }
 html[data-skin="d"] .pin-kakao { background: #191F28; }
 html[data-skin="d"] .cat-tile { border-radius: 20px; }
+
+/* ===== 오늘 뭐 먹지 (랜덤 추천) ===== */
+.pick-box { display: grid; gap: 16px; padding: 22px; margin-top: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; max-width: 760px; }
+.pick-opts { display: grid; gap: 14px; }
+.pick-opts .chips { margin-top: 2px; }
+.pick-btn { justify-self: start; font-size: 17px; padding: 13px 26px; }
+.pick-btn:disabled { opacity: .5; cursor: not-allowed; }
+.pick-pool { margin: 0; font-size: 13px; color: var(--muted); }
+.pick-result { max-width: 760px; margin-top: 18px; }
+.pick-card { display: grid; gap: 8px; padding: 24px 26px; background: var(--surface); border: 2px solid var(--star); border-radius: 18px; animation: pick-pop .28s ease-out; }
+.pick-card h2 { margin: 0; font-family: var(--display); font-size: clamp(26px, 4vw, 34px); color: var(--ink); line-height: 1.25; min-height: 1.25em; }
+.pick-rolling { border-style: dashed; animation: none; }
+.pick-rolling h2 { color: var(--muted); }
+@keyframes pick-pop { from { transform: scale(.96); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+html[data-skin="d"] .pick-box { border: none; border-radius: 20px; box-shadow: 0 1px 3px var(--shadow); }
+html[data-skin="d"] .pick-card { border-radius: 20px; box-shadow: 0 6px 16px var(--shadow); }
+html[data-skin="d"] .chip.is-on { background: var(--star); border-color: var(--star); color: #fff; }
+@media (prefers-reduced-motion: reduce) { .pick-card { animation: none; } }
