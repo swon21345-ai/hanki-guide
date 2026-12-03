@@ -447,9 +447,14 @@ function loginErrorText(err) {
 async function saveProfile(e) {
   e.preventDefault();
   const p = { nickname: $("#p-nick").value.trim(), school: $("#p-school").value.trim(), domain: (state.user.email || "").split("@")[1] || "" };
-  const msg = $("#profile-msg");
-  try { await Store.saveProfile(state.user.uid, p); state.profile = p; msg.textContent = "저장했어요"; }
-  catch { msg.textContent = "저장하지 못했어요."; }
+  const msg = $("#profile-msg"), btn = e.submitter || $("#profile-form .btn");
+  msg.textContent = "저장 중…"; if (btn) btn.disabled = true;
+  try {
+    await Store.saveProfile(state.user.uid, p); state.profile = p;
+    $("#me-link").textContent = p.nickname;
+    ($("#profile-msg") || msg).textContent = "저장했어요";
+  } catch (err) { console.error(err); ($("#profile-msg") || msg).textContent = "저장하지 못했어요." + (err?.code ? ` [${err.code}]` : ""); }
+  finally { if (btn) btn.disabled = false; }
 }
 
 // ---------- 정적 페이지 ----------
@@ -545,9 +550,10 @@ async function start() {
 
   // 메일 링크로 돌아온 경우 로그인 마무리
   try {
-    await Store.finishLoginIfLink(() => new Promise((resolve) => {
+    const done = await Store.finishLoginIfLink(() => new Promise((resolve) => {
       state.pendingEmailAsk = resolve; location.hash = "#me"; route();
     }));
+    if (done) route();   // 로그인 링크로 들어오면 바로 '내 정보' 화면으로
   } catch (err) {
     console.error(err);
     location.hash = "#me"; route();

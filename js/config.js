@@ -13,6 +13,9 @@ const FIREBASE_CONFIG = {
   appId: "1:442434069091:web:060b80b0dc88f4d8098e56",
 };
 
+// Firestore 데이터베이스 이름 (콘솔 Firestore 목록의 "이름" 칸). 이 프로젝트는 admins
+const FIRESTORE_DB = "admins";
+
 // 카카오 개발자 콘솔 > 내 애플리케이션 > 앱 키 > JavaScript 키
 const KAKAO_JS_KEY = "e5af70c56f2c8075a6abb17456dfdb79";
 
